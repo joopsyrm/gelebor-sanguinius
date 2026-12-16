@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script>
+    if (window.self !== window.top) document.documentElement.classList.add('embedded');
+  </script>
   <meta name="theme-color" content="#090c25">
   <title>Гелебор Сангвиний</title>
   <meta name="description" content="Анкета Гелебора Сангвиния. Человек, 23 года, рост 176 см.">
@@ -123,6 +126,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   background:#101016;
   color:#fffcf5;
 }
+/* Match the embedding page's scheme so the browser keeps the canvas transparent. */
+:root.embedded {
+  color-scheme:light dark;
+  background:transparent;
+}
+:root.embedded body {background:transparent}
 * {box-sizing:border-box}
 body {font:400 1rem/1.35 var(--display); margin:0}
 main {
@@ -1196,21 +1205,23 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
 }
 
 #dialogue, #sound-toggle {
-  --ink:#967284;
-  --light:#9e7442;
+  --ink:#d4c9da;
+  --light:#ffe1aa;
   --gold:var(--frame-gold,#e7bc73);
+  --heart:#e9a6a0;
 }
 #dialogue {
   text-align:center; color:var(--ink); margin-block:-.9rem 0;
   font:500 clamp(1.18rem,2.4vw,1.5rem)/1.4 var(--display);
   overflow-anchor:none;
 }
-/* Use the page's actual color scheme. The standalone page declares dark. */
-@supports (color:light-dark(black,white)) {
-  #dialogue, #sound-toggle {
-    --ink:light-dark(#68495f,#d4c9da);
-    --light:light-dark(#88591d,#ffe1aa);
-    --gold:light-dark(#986226,#e7bc73);
+/* Only the controls outside the artwork follow the iframe's color scheme. */
+@media (prefers-color-scheme:light) {
+  :root.embedded :is(#dialogue,#sound-toggle) {
+    --ink:#68495f;
+    --light:#88591d;
+    --gold:#986226;
+    --heart:#a74e69;
   }
 }
 #dialogue [hidden] {display:none!important}
@@ -1262,7 +1273,7 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
 .dialogue-stars.show-heart i {display:none}
 .dialogue-stars.show-heart::before {
   content:""; width:16px; height:15px; opacity:.34;
-  background:#e9a6a0;
+  background:var(--heart);
   clip-path:path("M8 14.5 C6.4 13 0 8.6 0 4.7 C0 .2 5 -1.3 8 2.8 C11 -1.3 16 .2 16 4.7 C16 8.6 9.6 13 8 14.5 Z");
 }
 .replies :is(button,a)::before,.replies :is(button,a)::after {opacity:0; transform:scale(.6)}
