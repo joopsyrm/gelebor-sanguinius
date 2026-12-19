@@ -813,47 +813,53 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
 .biography:hover .bio-label,.bio-label:focus-visible,
 .biography:hover .bio-cover::before,.bio-cover:has(:focus-visible)::before {opacity:1}
 
-/* Both the arrow and the caption inherit the button's animated color. */
+/* Keep the hit area fixed. Fade one layer containing the arrow, text and shadow. */
 .story-back {
   position:absolute; left:1.6cqw; bottom:clamp(0px,1.3cqw,11px); z-index:2;
-  display:flex; align-items:center; gap:.35em; min-height:46px; padding:0 9px;
+  display:flex; align-items:center; min-height:46px; padding:0 9px;
   font:500 clamp(13px,2.6cqw,18px)/1.6 var(--display);
   color:#ffefcf; background:none; border-radius:9px; opacity:.64;
-  filter:drop-shadow(0 1px 2px #221027) drop-shadow(0 0 3px #34132b);
-  transition:opacity .38s ease,visibility 0s,--back-ink .35s ease;
+  transition:opacity .38s ease,visibility 0s,--back-highlight .35s ease;
 }
-.story-back::before {
+.story-back > span {
+  position:relative; display:inline-flex; align-items:center; gap:.35em;
+  filter:drop-shadow(0 1px 2px #221027) drop-shadow(0 0 3px #34132b);
+}
+.story-back > span::before {
   content:""; width:clamp(15px,2.5cqw,19px); aspect-ratio:22/20;
   background:currentColor; clip-path:polygon(4.5% 50%,50% 5%,24.5% 45.5%,95.5% 50%,24.5% 54.5%,50% 95%);
-  transition:transform .38s ease;
+  transform:translateX(calc(-3px * var(--back-highlight,0)));
 }
-.story-back::after {
-  content:""; position:absolute; left:11px; right:9px; bottom:22%; height:1px;
+.story-back > span::after {
+  content:""; position:absolute; left:2px; right:0; bottom:0; height:1px;
   background:linear-gradient(to right,transparent,currentColor,transparent);
-  transform:scaleX(0); transition:transform .4s ease;
+  transform:scaleX(var(--back-highlight,0));
 }
-.story-back:is(:hover,:focus-visible,:active) {opacity:1}
-.story-back:is(:hover,:focus-visible,:active)::before {transform:translateX(-3px)}
-.story-back:is(:hover,:focus-visible,:active)::after {transform:scaleX(1)}
+.story-back:is(:focus-visible,:active) {opacity:1; --back-highlight:1}
+@media (hover:hover) and (pointer:fine) {
+  .story-back:hover {opacity:1; --back-highlight:1}
+}
 .story-back:focus-visible {outline:1px solid currentColor}
 .story-back:disabled,#chapters[inert] .story-back {
   opacity:0; visibility:hidden; pointer-events:none;
   transition:opacity .22s ease,visibility 0s .22s;
 }
-/* Hover and keyboard focus keep the button visible without restarting the cycle. */
-@property --back-ink {
-  syntax:"<color>"; inherits:false; initial-value:transparent;
+@property --back-highlight {
+  syntax:"<number>"; inherits:true; initial-value:0;
+}
+@property --back-phase {
+  syntax:"<number>"; inherits:false; initial-value:0;
 }
 @keyframes back-fade {
-  0%,30%,100% {color:var(--back-ink,transparent)}
-  50%,75% {color:#ffefcf}
+  0%,30%,100% {--back-phase:0}
+  50%,75% {--back-phase:1}
 }
 @media (prefers-reduced-motion:no-preference) {
-  #chapters:not([inert]) .story-back:enabled {
+  #chapters:not([inert]) .story-back:enabled > span {
     animation:back-fade 10s ease-in-out infinite;
+    opacity:max(var(--back-phase,0),var(--back-highlight,0));
   }
-  .story-back:is(:hover,:focus-visible,:active) {--back-ink:#ffefcf}
-  .story-back:disabled,#chapters[inert] .story-back {color:transparent}
+  .story-back:disabled > span,#chapters[inert] .story-back > span {opacity:0}
 }
 .bio-label:focus-visible {outline:1px solid #fff1df;outline-offset:3px;border-radius:.4em}
 @media (hover:none), (pointer:coarse) {
