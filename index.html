@@ -185,8 +185,8 @@ main {
 }
 #inside-the-eye .eye {overflow:hidden; pointer-events:none}
 #inside-the-eye .eye-art {
-  position:absolute; display:block; top:50%; left:0; width:100%; height:auto;
-  margin:0; max-width:none; transform:translateY(-50%);
+  position:absolute; display:block; top:0; left:0; width:100%; height:auto;
+  margin:0; max-width:none;
   user-select:none; -webkit-user-drag:none;
 }
 .eye-art img {display:block; width:100%; height:auto}
@@ -804,8 +804,18 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
   transition:transform var(--fold-motion),filter .4s ease,color .48s ease;
 }
 .bio-mark svg {display:block; width:100%; height:100%; fill:currentColor}
-.biography:hover .bio-label,.bio-label:focus-visible,
-.biography:hover .bio-cover::before,.bio-cover:has(:focus-visible)::before {opacity:1}
+.biography:is(:hover,.has-return-hint) .bio-label,.bio-label:focus-visible,
+.biography:is(:hover,.has-return-hint) .bio-cover::before,.bio-cover:has(:focus-visible)::before {opacity:1}
+.return-hint {
+  position:absolute; bottom:calc(100% + .45cqw); left:50%; transform:translateX(-50%);
+  width:max-content; max-width:94cqw; font:400 clamp(13px,2.4cqw,19px)/1.3 var(--display);
+  color:#fff5e7; text-align:center;
+  text-shadow:0 1px 3px #1c1028,0 0 7px #23112a,0 0 16px #2c172d;
+  visibility:hidden; opacity:0;
+}
+.has-return-hint .return-hint {
+  visibility:visible; opacity:1; transition:opacity .7s ease;
+}
 .bio-label:focus-visible {outline:1px solid #fff1df;outline-offset:3px;border-radius:.4em}
 @media (hover:none), (pointer:coarse) {
   .bio-label,.bio-cover::before {opacity:1}
@@ -1033,14 +1043,11 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
   transition:scale .55s ease, color .55s ease, opacity .55s ease;
 }
 .passage-star::after {
-  content:""; position:absolute; inset:-105%; opacity:.14;
+  /* Use the rays' box even at fractional sizes. A separate oversized box
+     can round to a different centre under the camera's magnification. */
+  content:""; position:absolute; inset:0; scale:3.1; opacity:.14;
   background:radial-gradient(circle,#fff 2%,#ffe4a9cf 6%,#ffb76d57 22%,transparent 67%);
   transition:opacity .55s ease, transform .55s ease;
-}
-@container (max-width:620px) {
-  /* Share the rays' box. Scaling about its centre avoids rounding a half-pixel
-     inset before the camera zoom, while keeping the original 310% halo. */
-  .passage-star::after {inset:0; scale:3.1}
 }
 .chapter:has(.route [href="#character"].is-lit) .passage-star {
   scale:1.16; color:#fff9e4; opacity:.93;
@@ -1068,7 +1075,10 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
   52% {opacity:1}
 }
 .is-night .sunlight {
-  background:radial-gradient(ellipse at center,#fff 3%,#e0eaff 32%,#8d9ed9 70%,#46598f);
+  /* Double the paint area so travel never exposes an edge. Keep the
+     original farthest-corner radius relative to the visible frame. */
+  inset:-50%;
+  background:radial-gradient(ellipse 35.355% 35.355% at center,#fff 3%,#e0eaff 32%,#8d9ed9 70%,#46598f);
 }
 .dusk-ray::before,.passage-star::before,.character .glint-pulse::before,.character .bio-prose p:nth-child(3)::before {
   content:""; display:block; width:100%; height:100%; background:#fffce3;
@@ -1088,6 +1098,10 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
 .character .bio-stars i::after {box-shadow:0 0 4px 1px #cddfff66}
 .night-scene .bio-stars i:first-child {
   filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px #b3dcff);
+}
+.night-scene .bio-stars i:first-child::after {
+  inset:0; box-shadow:none;
+  background:radial-gradient(circle closest-side,#fff 15%,#ffffff72 23%,transparent 78%);
 }
 .frost-breath {
   position:absolute; left:76.9%; top:40.7%; width:3.1%; height:3.9%;
@@ -1513,6 +1527,7 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
     <section id="biography" class="biography" aria-labelledby="bio-title" tabindex="-1" hidden>
       <h2 id="bio-title" class="bio-cover" aria-label="Биография">
         <button type="button" class="bio-label" aria-expanded="false" aria-controls="bio-story" aria-describedby="bio-help">
+          <span class="return-hint" aria-hidden="true">для возвращения нажмите дважды</span>
           <span class="bio-mark" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" class="sunrise" viewBox="0 0 48 48" aria-hidden="true">
   <g class="sun-rays">
@@ -1571,6 +1586,7 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
           <span class="frost-breath"></span>
         </span>
         <button type="button" class="bio-label" aria-expanded="false" aria-controls="character-story" aria-describedby="character-help">
+          <span class="return-hint" aria-hidden="true">для возвращения нажмите дважды</span>
           <span class="bio-mark" aria-hidden="true">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" aria-hidden="true">
       <path d="M24 1 28 9 24 13 20 9ZM47 24 39 28 35 24 39 20ZM24 47 20 39 24 35 28 39ZM1 24 9 20 13 24 9 28Z"/>
@@ -1897,7 +1913,7 @@ function bindGaze(art,motion,smooth) {
   const softEye = softCopy(get('.eye-art img'),640);
   const softSky = softCopy(landscape,360);
   image.style.setProperty('--iris',irisMask());
-  // Use one point on the original drawing for both the zoom and the centring.
+  // Keep the pupil at its painted coordinates for the whole zoom.
   const pupilX=100*990/1999, pupilY=100*416/787;
   image.style.transformOrigin=pupilX+'% '+pupilY+'%';
   let width=0, full=0, startHeight=0, t=0, target=0, frame=0, hoverTimer=0, armed=true;
@@ -1994,13 +2010,15 @@ function bindGaze(art,motion,smooth) {
 
   // The sunset is always a single image behind the eye. Bound the reflected
   // part to its height in the original eye's coordinates as the frame grows.
-  function reflect(height,zoom,skyZoom) {
+  function reflect(height,zoom,skyZoom,offsetY) {
+    // Project the sky centre back onto the anchored drawing as the frame grows.
+    const mid=pupilY+((height/2-offsetY)*100/startHeight-pupilY)/zoom;
     const half=50*height*skyZoom/(startHeight*zoom);
     const style=image.style;
-    style.setProperty('--top',(pupilY-half)+'%');
-    style.setProperty('--upper',(pupilY-half*.62)+'%');
-    style.setProperty('--lower',(pupilY+half*.65)+'%');
-    style.setProperty('--bottom',(pupilY+half)+'%');
+    style.setProperty('--top',(mid-half)+'%');
+    style.setProperty('--upper',(mid-half*.62)+'%');
+    style.setProperty('--lower',(mid+half*.65)+'%');
+    style.setProperty('--bottom',(mid+half)+'%');
     style.setProperty('--clouds','rgba(0,0,0,'+(1-.56*smooth(.12,.31,t))+')');
     style.setProperty('--peaks','rgba(0,0,0,'+(1-.84*smooth(.155,.345,t))+')');
   }
@@ -2012,14 +2030,15 @@ function bindGaze(art,motion,smooth) {
     const height=startHeight+(full-startHeight)*grow;
     stage.style.height=height+'px';
     const scale=reduced ? 1 : Math.pow(5.25,smooth(0,.64,t));
-    const center=reduced ? 0 : smooth(0,.12,t);
-    const shiftX=(50-pupilX)*center, shiftY=-50+(50-pupilY)*center;
-    image.style.transform='translate3d('+shiftX+'%,'+shiftY+'%,0) scale('+scale+')';
+    // Extra-narrow embeds can grow past the scaled lower edge of the painting.
+    const bottom=startHeight*(1+(scale-1)*(1-pupilY/100));
+    const offsetY=reduced ? (height-startHeight)/2 : Math.max(0,height-bottom);
+    image.style.transform='translate3d(0,'+offsetY+'px,0) scale('+scale+')';
     const skyZoom=reduced ? 1 : .44+.62*smooth(.12,.475,t)-.06*smooth(.475,1,t);
     const reveal=reduced ? t : smooth(.405,.585,t);
     const reflecting=!reduced && t>.12 && reveal<1;
     image.classList.toggle('reflecting',reflecting);
-    if(reflecting)reflect(height,scale,skyZoom);
+    if(reflecting)reflect(height,scale,skyZoom,offsetY);
 
     // Let the fibres fall out of focus before the mountains become sharp.
     // The text stays on its own crisp layer, including on reverse playback.
@@ -2898,7 +2917,7 @@ function bindTapReactions(stage,otherVoices,speaking) {
     count=art===last && event.timeStamp-lastTime<=1000 ? count+1 : 1;
     last=art;
     lastTime=event.timeStamp;
-    if(count===3) {
+    if(count===2) {
       reset();
       react();
     }
@@ -3284,11 +3303,28 @@ function bindDialogue(stage,quiet) {
   const light = stage.querySelector('.sunlight');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const resets = new Map();
-  for(const panel of chapters) {
-    if(panel!==threshold) resets.set(panel,bindStory(panel,()=>navigate(threshold),
-      panel.id==='character' ? (open,story)=>dialogue.characterChanged(open,story) : null));
+  let active=threshold, switching=false, passageLink=null, hintTimer=0;
+  function clearReturnHint() {
+    clearTimeout(hintTimer);
+    active.classList.remove('has-return-hint');
   }
-  let active=threshold, switching=false, passageLink=null;
+  function waitForReturnHint(panel) {
+    if(switching || panel!==active || panel===threshold || panel.classList.contains('is-open'))return;
+    clearTimeout(hintTimer);
+    hintTimer=setTimeout(()=>panel.classList.add('has-return-hint'),20_000);
+  }
+  for(const panel of chapters) {
+    if(panel===threshold)continue;
+    resets.set(panel,bindStory(panel,()=>navigate(threshold),(open,story)=>{
+      if(panel.id==='character')dialogue.characterChanged(open,story);
+      clearReturnHint();
+      if(!open && !switching) {
+        // Start counting only once the cover has finished folding.
+        Promise.allSettled(story.getAnimations().map(anim=>anim.finished))
+          .then(()=>waitForReturnHint(panel));
+      }
+    }));
+  }
   const animations = [];
 
   function preview(item,position) {
@@ -3605,6 +3641,7 @@ function bindDialogue(stage,quiet) {
     const previous=active;
     for(const chapter of chapters) chapter.hidden=chapter!==panel;
     active=panel;
+    waitForReturnHint(panel);
     preview(null);
     dialogue.viewReady(previous,active);
   }
@@ -3615,7 +3652,7 @@ function bindDialogue(stage,quiet) {
   }
 
   // Measure both stars after cropping. Each one reaches the same point in the flare.
-  function starZoom(layer,marker,portrait,scale,start,end,pullBack=false) {
+  function starZoom(layer,marker,portrait,flare,scale,start,end,pullBack=false) {
     const box=layer.getBoundingClientRect(), point=marker.getBoundingClientRect();
     const x=point.left+point.width/2-box.left, y=point.top+point.height/2-box.top;
     layer.style.transformOrigin=x+'px '+y+'px';
@@ -3625,8 +3662,12 @@ function bindDialogue(stage,quiet) {
     const frames=Array.from({length:41},(_,i)=>{
       const t=i/40, ease=t*t*(3-2*t);
       const p=pullBack?1-ease:ease;
+      const offset=start+(end-start)*t;
+      // The flare lives in the frame, outside the two zoomed paintings.
+      // Move its centre along the same path as the current star.
+      flare.push({offset,transform:'translate('+dx*(p-1)+'px,'+dy*(p-1)+'px)'});
       return {
-        offset:start+(end-start)*t,
+        offset,
         transform:'translate('+dx*p+'px,'+dy*p+'px) scale('+scale**p+')'
       };
     });
@@ -3641,8 +3682,9 @@ function bindDialogue(stage,quiet) {
     // The light blooms during the last part of the approach. Hide the cut
     // between the two illustrations inside its fully opaque interval.
     const bloom=.615, reveal=.635;
+    const flare=[];
     track(content,[{opacity:1,easing:ease},{opacity:0,offset:.12},{opacity:0}]);
-    track(art,starZoom(art,star,portrait,5.8,.04,bloom));
+    track(art,starZoom(art,star,portrait,flare,5.8,.04,bloom));
     track(star,[
       {transform:'scale(1)'},{transform:'scale(1)',offset:.38,easing:'ease-in'},
       {transform:'scale(1.32)',offset:bloom},{transform:'scale(1.32)'}
@@ -3660,7 +3702,8 @@ function bindDialogue(stage,quiet) {
       {opacity:0,offset:.79},{opacity:0}
     ]);
     track(panel,[{opacity:0},{opacity:0,offset:bloom},{opacity:1,offset:reveal},{opacity:1}]);
-    track(scene,starZoom(scene,scene.querySelector('.bio-stars i'),portrait,4.5,reveal,1,true));
+    track(scene,starZoom(scene,scene.querySelector('.bio-stars i'),portrait,flare,4.5,reveal,1,true));
+    track(light,flare);
     track(panel.querySelector('.bio-label'),[
       {opacity:0},{opacity:0,offset:.83,easing:ease},{offset:1}
     ]);
@@ -3739,6 +3782,7 @@ function bindDialogue(stage,quiet) {
 
   async function navigate(target,updateHistory=true) {
     if(switching || target===active)return;
+    clearReturnHint();
     cancelSlide();
     dialogue.navigating();
     switching=true;
