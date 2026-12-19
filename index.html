@@ -2269,7 +2269,7 @@ function bindStory(section, toThreshold, onExpand) {
       expand(story.inert);
     } else if (pending || event.detail===2) {
       cancelClick();
-      toThreshold();
+      toThreshold('double-tap');
     } else {
       pending = setTimeout(()=>{
         pending = 0;
@@ -2283,7 +2283,7 @@ function bindStory(section, toThreshold, onExpand) {
     event.stopPropagation();
     cancelClick();
     if(!story.inert) fold();
-    else toThreshold();
+    else toThreshold('escape');
   });
   // Navigation can only return the story to the cover. The cover alone opens it.
   return () => {cancelClick();clearEffects();expand(false)};
@@ -3322,12 +3322,18 @@ function bindDialogue(stage,quiet) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const resets = new Map();
   let active=threshold, switching=false, passageLink=null, hintTimer=0;
+  // Both chapters share this flag only for the lifetime of the current page.
+  let returnHintDismissed=false;
+  async function returnToThreshold(method) {
+    await navigate(threshold);
+    if(method==='double-tap' && active===threshold)returnHintDismissed=true;
+  }
   function clearReturnHint() {
     clearTimeout(hintTimer);
     active.classList.remove('has-return-hint');
   }
   function waitForReturnHint(panel,delay=20_000) {
-    if(switching || panel!==active || panel===threshold || panel.classList.contains('is-open'))return;
+    if(returnHintDismissed || switching || panel!==active || panel===threshold || panel.classList.contains('is-open'))return;
     clearTimeout(hintTimer);
     hintTimer=setTimeout(()=>{
       panel.classList.add('has-return-hint');
@@ -3342,7 +3348,7 @@ function bindDialogue(stage,quiet) {
   }
   for(const panel of chapters) {
     if(panel===threshold)continue;
-    resets.set(panel,bindStory(panel,()=>navigate(threshold),(open,story)=>{
+    resets.set(panel,bindStory(panel,returnToThreshold,(open,story)=>{
       if(panel.id==='character')dialogue.characterChanged(open,story);
       clearReturnHint();
       if(!open && !switching) {
