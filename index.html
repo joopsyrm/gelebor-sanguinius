@@ -813,14 +813,14 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
 .biography:hover .bio-label,.bio-label:focus-visible,
 .biography:hover .bio-cover::before,.bio-cover:has(:focus-visible)::before {opacity:1}
 
-/* The arrow and hit area stay in place while only the caption fades. */
+/* Both the arrow and the caption inherit the button's animated color. */
 .story-back {
   position:absolute; left:1.6cqw; bottom:clamp(0px,1.3cqw,11px); z-index:2;
   display:flex; align-items:center; gap:.35em; min-height:46px; padding:0 9px;
   font:500 clamp(13px,2.6cqw,18px)/1.6 var(--display);
   color:#ffefcf; background:none; border-radius:9px; opacity:.64;
   filter:drop-shadow(0 1px 2px #221027) drop-shadow(0 0 3px #34132b);
-  transition:opacity .38s ease,visibility 0s;
+  transition:opacity .38s ease,visibility 0s,--back-ink .35s ease;
 }
 .story-back::before {
   content:""; width:clamp(15px,2.5cqw,19px); aspect-ratio:22/20;
@@ -840,22 +840,20 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
   opacity:0; visibility:hidden; pointer-events:none;
   transition:opacity .22s ease,visibility 0s .22s;
 }
-/* Keep the caption legible on hover without restarting its five-second cycle.
-   Animate the ink, so a composited opacity animation cannot override hover. */
+/* Hover and keyboard focus keep the button visible without restarting the cycle. */
 @property --back-ink {
   syntax:"<color>"; inherits:false; initial-value:transparent;
 }
-@keyframes back-caption {
+@keyframes back-fade {
   0%,30%,100% {color:var(--back-ink,transparent)}
   50%,75% {color:#ffefcf}
 }
 @media (prefers-reduced-motion:no-preference) {
-  #chapters:not([inert]) .story-back:enabled span {
-    animation:back-caption 5s ease-in-out infinite;
-    transition:--back-ink .35s ease;
+  #chapters:not([inert]) .story-back:enabled {
+    animation:back-fade 10s ease-in-out infinite;
   }
-  .story-back:is(:hover,:focus-visible,:active) span {--back-ink:#ffefcf}
-  .story-back:disabled span,#chapters[inert] .story-back span {color:transparent}
+  .story-back:is(:hover,:focus-visible,:active) {--back-ink:#ffefcf}
+  .story-back:disabled,#chapters[inert] .story-back {color:transparent}
 }
 .bio-label:focus-visible {outline:1px solid #fff1df;outline-offset:3px;border-radius:.4em}
 @media (hover:none), (pointer:coarse) {
