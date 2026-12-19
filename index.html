@@ -132,6 +132,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   background:transparent;
 }
 :root.embedded body {background:transparent}
+:root.embedded.auto-height {
+  overflow:hidden;
+  scrollbar-gutter:auto;
+  scroll-behavior:auto;
+}
+:root.embedded.auto-height body {overflow:clip}
 * {box-sizing:border-box}
 body {font:400 1rem/1.35 var(--display); margin:0}
 main {
@@ -1676,6 +1682,33 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
   <audio id="background-music" hidden loop preload="none" src="weeping-dawn.mp3"></audio>
   <script>
     'use strict';
+// Only the new embed code opts in. Standalone pages and old frames keep scrolling.
+let frameAutoHeight = false;
+if (window.parent !== window) {
+  const content = document.querySelector('main');
+  let destination, lastHeight;
+  const reportHeight = () => {
+    // The document's scrollHeight can't shrink below the previous frame height.
+    const height = Math.ceil(content.getBoundingClientRect().height);
+    if (!height || height === lastHeight) return;
+    lastHeight = height;
+    window.parent.postMessage({type:'gelebor:height', height}, destination);
+  };
+  const observer = new ResizeObserver(reportHeight);
+  window.addEventListener('message', event => {
+    if (event.source !== window.parent || event.data !== 'gelebor:resize') return;
+    destination = event.origin === 'null' ? '*' : event.origin;
+    if (!frameAutoHeight) {
+      frameAutoHeight = true;
+      document.documentElement.classList.add('auto-height');
+      window.scrollTo({top:0, left:0, behavior:'instant'});
+      observer.observe(content, {box:'border-box'});
+    }
+    lastHeight = 0;
+    reportHeight();
+  });
+}
+
 // All chapters share the same switch. A request for quiet lasts for this tab.
 const siteSound = (() => {
   const button=document.getElementById('sound-toggle');
@@ -2245,7 +2278,7 @@ function bindStory(section, toThreshold, onExpand) {
     cover.setAttribute('aria-expanded',String(open));
     story.inert = !open;
     onExpand?.(open, story);
-    if(Math.abs(distance)<1)return;
+    if(frameAutoHeight || Math.abs(distance)<1)return;
     if(reduce.matches || Math.abs(travel)<1) {
       window.scrollTo({top:target,behavior:'instant'});
     } else {
@@ -3174,7 +3207,7 @@ function bindDialogue(stage,quiet) {
     // Keep the frame still when the choices give way to a shorter response.
     lines.style.minHeight=lines.offsetHeight+'px';
     if(document.activeElement===lines)replies.firstElementChild.focus({preventScroll:true});
-    panel.scrollIntoView({block:'nearest',behavior:motion.matches?'instant':'smooth'});
+    if(!frameAutoHeight)panel.scrollIntoView({block:'nearest',behavior:motion.matches?'instant':'smooth'});
   }
   function speak({sounds,next,end,keepQuestion}) {
     const id=session;
@@ -3241,7 +3274,7 @@ function bindDialogue(stage,quiet) {
     quiet();
     showDialogue(true);
     if(manual)lines.focus({preventScroll:true});
-    panel.scrollIntoView({block:'nearest',behavior:motion.matches?'instant':'smooth'});
+    if(!frameAutoHeight)panel.scrollIntoView({block:'nearest',behavior:motion.matches?'instant':'smooth'});
     speak({sounds:['question'],next:dialogueReplies});
   }
   function whenFree() {
@@ -3681,7 +3714,7 @@ function bindDialogue(stage,quiet) {
   function focusView(panel) {
     const control=panel===threshold ? threshold : panel.querySelector('.bio-label');
     control.focus({preventScroll:true});
-    stage.scrollIntoView({block:'nearest'});
+    if(!frameAutoHeight)stage.scrollIntoView({block:'nearest'});
   }
 
   // Measure both stars after cropping. Each one reaches the same point in the flare.
