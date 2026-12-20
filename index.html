@@ -12,7 +12,6 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101633'/%3E%3Cpath fill='%23ffdfc5' d='M32 1Q36 28 59 32Q36 36 32 63Q28 36 5 32Q28 28 32 1'/%3E%3C/svg%3E">
   <link rel="preload" as="image" fetchpriority="high" href="previews-eye.webp?v=b7d12ad095">
   <link rel="preload" as="image" fetchpriority="high" href="previews-threshold-panorama.webp?v=e1a1a7e6c0">
-  <link rel="preload" as="image" fetchpriority="high" href="previews-07-twilight.webp?v=32666a548c">
   <style>
     /* El Messiri
 Copyright 2015 The El Messiri Project Authors (https://github.com/Gue3bara/El-Messiri)
@@ -1427,7 +1426,7 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
     </button>
     <div id="inside-the-eye" class="case">
       <section class="veil" aria-label="Переход от портрета к анкете">
-        <img class="landscape" width="1999" height="787" draggable="false" alt="" data-art="SUNSET_IMAGE" src="previews-07-twilight.webp?v=32666a548c">
+        <img class="landscape" width="1999" height="787" draggable="false" alt="" data-art="SUNSET_IMAGE">
         <span class="meteor" aria-hidden="true"></span>
         <div class="sheet" id="profile" aria-hidden="true" inert>
           <div class="identity">
@@ -1725,7 +1724,7 @@ html {scroll-behavior:smooth; scrollbar-gutter:stable}
 // Only the network build uses progressive images. The first frame never waits
 // for the full paintings, and a failed upgrade leaves the preview in place.
 const webArt=(()=>{
-  const files={"EYE_IMAGE":{"small":"previews-eye.webp?v=b7d12ad095","url":"art-eye.png?v=f92e8d7db8"},"SUNSET_IMAGE":{"small":"previews-07-twilight.webp?v=32666a548c","url":"art-07-twilight.png?v=4101e1f703"},"THRESHOLD_IMAGE":{"small":"previews-threshold-panorama.webp?v=e1a1a7e6c0","url":"art-threshold-panorama.png?v=117140499c"},"RETURN_SIGN":{"small":"previews-return-sign.webp?v=f238bf6fc7","url":"art-return-sign.webp?v=e28560827b"},"WALL_SWORD_IMAGE":{"small":"previews-wall-sword.webp?v=e0b8486ece","url":"art-wall-sword.png?v=8bcd96331c"},"HANGING_ART":{"small":"previews-hanging.webp?v=d23397c6a1","url":"crests-hanging.png?v=7d4394e06a"},"WOLF_IMAGE":{"small":"previews-gelebor-wolf.webp?v=77a56772a6","url":"art-gelebor-wolf.jpg?v=51c0adca7c"},"PEARL_IMAGE":{"small":"previews-pearl-sky.webp?v=9d82c1a213","url":"art-pearl-sky.png?v=a838337dc8"},"PROFILE_IMAGE":{"small":"art-looking-up.jpg?v=840f9333dd","url":"art-looking-up.jpg?v=840f9333dd"},"NIGHT_IMAGE":{"small":"previews-character-night.webp?v=f4a1562e8b","url":"art-character-night.png?v=8b397cab0d"},"REACH_IMAGE":{"small":"previews-character-reach.webp?v=23a2dd97e7","url":"art-character-reach.png?v=e1758a04f5"}};
+  const files={"EYE_IMAGE":{"small":"previews-eye.webp?v=b7d12ad095","url":"webp-eye.webp?v=3020e2900d"},"SUNSET_IMAGE":{"small":"previews-07-twilight.webp?v=32666a548c","url":"webp-07-twilight.webp?v=fd7002350a"},"THRESHOLD_IMAGE":{"small":"previews-threshold-panorama.webp?v=e1a1a7e6c0","url":"webp-threshold-panorama.webp?v=90b65196e9"},"RETURN_SIGN":{"small":"previews-return-sign.webp?v=f238bf6fc7","url":"art-return-sign.webp?v=e28560827b"},"WALL_SWORD_IMAGE":{"small":"previews-wall-sword.webp?v=e0b8486ece","url":"webp-wall-sword.webp?v=4e12f177b3"},"HANGING_ART":{"small":"previews-hanging.webp?v=d23397c6a1","url":"webp-hanging.webp?v=81da3df5f0"},"WOLF_IMAGE":{"small":"previews-gelebor-wolf.webp?v=77a56772a6","url":"art-gelebor-wolf.jpg?v=51c0adca7c"},"PEARL_IMAGE":{"small":"previews-pearl-sky.webp?v=9d82c1a213","url":"webp-pearl-sky.webp?v=27a1f989da"},"PROFILE_IMAGE":{"small":"art-looking-up.jpg?v=840f9333dd","url":"art-looking-up.jpg?v=840f9333dd"},"NIGHT_IMAGE":{"small":"previews-character-night.webp?v=f4a1562e8b","url":"webp-character-night.webp?v=963ec17698"},"REACH_IMAGE":{"small":"previews-character-reach.webp?v=23a2dd97e7","url":"webp-character-reach.webp?v=2afc4151ed"}};
   const groups={
     eye:['EYE_IMAGE','SUNSET_IMAGE'], porog:['THRESHOLD_IMAGE'],
     wall:['RETURN_SIGN','HANGING_ART','WALL_SWORD_IMAGE'],
@@ -1734,7 +1733,10 @@ const webArt=(()=>{
   };
   const cssTargets={WOLF_IMAGE:'#biography',PEARL_IMAGE:'#biography',RETURN_SIGN:'#porog'};
   const pending=new Map(), ready=new Set(), complete=new Set();
+  let zooming=false, deferredEye=null;
   function show(key,url) {
+    // Never swap the iris or repaint its soft-focus layer mid-zoom.
+    if(zooming && key==='EYE_IMAGE') {deferredEye=url;return}
     if(cssTargets[key]) {
       document.querySelector(cssTargets[key]).style.setProperty('--'+key,'url("'+url+'")');
     } else {
@@ -1773,32 +1775,44 @@ const webArt=(()=>{
   const available=group=>groups[group].every(key=>ready.has(key));
   const warm=group=>Promise.all(groups[group].map(key=>load(key,false))).then(results=>results.every(Boolean));
   const high=group=>Promise.all(groups[group].map(key=>load(key,true)));
-  async function visit(group) {
+  async function visit(group,current=()=>true) {
     if(!available(group) && !(await warm(group)))return false;
+    // Keep an abandoned selection at preview cost, including the heavy wall.
+    if(!current())return false;
     if(group==='character' || group==='biography')warm(group+'Text');
     high(group);
     return true;
   }
-  // Pointer intent requests only the small frame, never audio or a whole chapter.
+  // A stationary pointer over a freshly laid out page shouldn't preload a chapter.
   for(const item of document.querySelectorAll('.route a,.route button')) {
     const group=item.hash?.slice(1) || 'wall';
     const hint=()=>warm(group);
-    item.addEventListener('pointerenter',hint);
-    item.addEventListener('focus',hint);
+    item.addEventListener('pointermove',hint,{once:true});
+    item.addEventListener('pointerdown',hint,{once:true});
+    item.addEventListener('focus',()=>{if(item.matches(':focus-visible'))hint()});
   }
-  // Avoid delaying the iframe load/resize handshake with background downloads.
-  const first=Promise.all([warm('eye'),warm('porog')]);
-  // An early hover can request the detailed sunset before the big PNGs finish.
-  document.querySelector('.veil').addEventListener('pointerenter',()=>{
-    first.then(()=>load('SUNSET_IMAGE',true));
-  },{once:true});
+  // The sunset is behind the eye. Request its quick layer only on real input.
+  const veil=document.querySelector('.veil');
+  for(const type of ['pointermove','pointerdown','keydown']) {
+    veil.addEventListener(type,()=>warm('eye'),{once:true,passive:true});
+  }
+  function zoom(active,opening) {
+    zooming=active;
+    if(opening)load('SUNSET_IMAGE',true);
+    if(!active && deferredEye) {
+      show('EYE_IMAGE',deferredEye);
+      deferredEye=null;
+    }
+  }
+  // Upgrade just the two visible paintings. The idle page has no hidden
+  // downloads of the original PNGs, the landscape, music or later chapters.
+  const first=Promise.all([load('EYE_IMAGE',false),warm('porog')]);
   window.addEventListener('load',async()=>{
     await first;
     load('EYE_IMAGE',true);
     load('THRESHOLD_IMAGE',true);
-    load('SUNSET_IMAGE',true);
   },{once:true});
-  return {available,warm,visit};
+  return {available,warm,visit,zoom};
 })();
 
 // Only the new embed code opts in. Standalone pages and old frames keep scrolling.
@@ -2236,17 +2250,23 @@ function bindGaze(art,motion,smooth) {
     image.classList.remove('settling');
   }
   let waiting=0;
+  let waitingForHover=false;
   function go(open,keyboard=false,hovering=false){
     const request=++waiting;
+    waitingForHover=false;
     clearHover();
     if(target===Number(open)) return;
     if(open && webArt && !webArt.available('eye')) {
+      waitingForHover=hovering;
       webArt.warm('eye').then(loaded=>{
-        if(loaded && request===waiting && (!hovering || stage.matches(':hover')))go(true,keyboard);
+        if(request!==waiting)return;
+        waitingForHover=false;
+        if(loaded && (!hovering || stage.matches(':hover')))go(true,keyboard);
       });
       return;
     }
     // Both directions use only the painted eye, starting with the very first frame.
+    webArt?.zoom(true,open);
     setGazeIdle(false);
     target=Number(open);
     cancelAnimationFrame(frame);
@@ -2266,6 +2286,7 @@ function bindGaze(art,motion,smooth) {
       sheet.setAttribute('aria-hidden',String(!open));
       trigger.setAttribute('aria-expanded',String(open));
       trigger.setAttribute('aria-label',open?'Вернуться к изображению глаза':openLabel);
+      webArt?.zoom(false);
       if(open)scheduleStar();
       else setGazeIdle(true);
       if(focusOnEnd && (document.activeElement===document.body || stage.contains(document.activeElement))) {
@@ -2275,19 +2296,26 @@ function bindGaze(art,motion,smooth) {
     frame=requestAnimationFrame(step);
   }
   function hover(event){
-    if(!armed||target||t||hoverTimer||event.pointerType!=='mouse'||event.buttons) return;
+    if(!armed||target||t||hoverTimer||waitingForHover||event.pointerType!=='mouse'||event.buttons) return;
     image.classList.add('settling');
     hoverTimer=setTimeout(()=>go(true,false,true),125);
   }
 
   stage.addEventListener('pointermove',hover);
-  window.addEventListener('scroll',clearHover,{passive:true});
-  stage.addEventListener('pointerleave',()=>{clearHover();armed=true});
+  function cancelHover() {
+    clearHover();
+    if(waitingForHover){++waiting;waitingForHover=false}
+  }
+  window.addEventListener('scroll',cancelHover,{passive:true});
+  stage.addEventListener('pointerleave',()=>{cancelHover();armed=true});
   stage.addEventListener('click',event=>{
     if(target && t===1) go(false,event.detail===0);
     else if(!target && t===0 && event.target===trigger) go(true,event.detail===0);
   });
-  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&target&&(!event.target.closest('nav')))go(false,stage.contains(document.activeElement))});
+  document.addEventListener('keydown',event=>{
+    if(event.key!=='Escape' || event.target.closest('nav'))return;
+    go(false,stage.contains(document.activeElement));
+  });
   document.addEventListener('visibilitychange',()=>scheduleStar());
   motion.addEventListener('change',()=>scheduleStar());
   measure();
@@ -2390,7 +2418,7 @@ function bindStory(section, toThreshold, onExpand) {
     if(open === !story.inert)return;
     if(open && webArt) {
       const group=section.id+'Text';
-      const loaded=webArt.visit(group);
+      const loaded=webArt.visit(group,()=>opening===request && !section.hidden);
       if(!webArt.available(group)) {
         loaded.then(ok=>{if(ok && opening===request && !section.hidden)expand(true)});
         return;
@@ -3768,7 +3796,7 @@ function bindDialogue(stage,quiet) {
     if(travel || threshold.classList.contains('at-wall')===toWall)return travel;
     if(toWall && webArt) {
       const ticket=++request;
-      const art=webArt.visit('wall');
+      const art=webArt.visit('wall',()=>ticket===request);
       if(!webArt.available('wall') || !webArt.available('porog')) {
         return Promise.all([art,webArt.warm('porog')]).then(([loaded,base])=>{
           if(loaded && base && ticket===request && !switching)return pan(true);
@@ -3991,7 +4019,7 @@ function bindDialogue(stage,quiet) {
     // A newer choice supersedes the older one, even across a history change.
     if(webArt) {
       const required=[webArt.warm('porog')];
-      if(target!==threshold)required.push(webArt.visit(target.id));
+      if(target!==threshold)required.push(webArt.visit(target.id,()=>ticket===request));
       const loaded=await Promise.all(required);
       if(ticket!==request || !loaded.every(Boolean))return;
     }
